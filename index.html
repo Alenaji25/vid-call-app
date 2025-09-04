@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Simple Video Call</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin: 20px; }
+    video { width: 40%; border: 2px solid #333; margin: 10px; border-radius: 8px; }
+    #controls { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h2>📞 Simple Video Call App</h2>
+  
+  <div>
+    <video id="myVideo" autoplay muted></video>
+    <video id="friendVideo" autoplay></video>
+  </div>
+  
+  <div id="controls">
+    <p id="myId">My ID: (loading...)</p>
+    <input id="friendId" placeholder="Enter friend ID">
+    <button id="callBtn">Call Friend</button>
+  </div>
+
+  <!-- PeerJS library -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <script>
+    const myVideo = document.getElementById('myVideo');
+    const friendVideo = document.getElementById('friendVideo');
+    const callBtn = document.getElementById('callBtn');
+    const friendIdInput = document.getElementById('friendId');
+    const myIdEl = document.getElementById('myId');
+
+    // 1. Create PeerJS connection (auto ID if blank)
+    const peer = new Peer();
+
+    peer.on('open', id => {
+      myIdEl.textContent = "My ID: " + id;
+    });
+
+    // 2. Get my camera + mic
+    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+      .then(stream => {
+        myVideo.srcObject = stream;
+
+        // 3. When I click "Call Friend"
+        callBtn.onclick = () => {
+          const call = peer.call(friendIdInput.value, stream);
+          call.on('stream', friendStream => {
+            friendVideo.srcObject = friendStream;
+          });
+        };
+
+        // 4. Answer incoming calls
+        peer.on('call', call => {
+          call.answer(stream);
+          call.on('stream', friendStream => {
+            friendVideo.srcObject = friendStream;
+          });
+        });
+      })
+      .catch(err => {
+        alert("Error accessing camera/mic: " + err);
+      });
+  </script>
+</body>
+</html>
